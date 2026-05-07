@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบวิเคราะห์ผู้เรียนสำเร็จรูป</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Sarabun', sans-serif; }
+        @media print {
+            .no-print { display: none; }
+            body { background-color: white; padding: 0; }
+            .max-w-5xl { max-width: 100%; width: 100%; border: none; shadow: none; margin: 0; padding: 0; }
+            .print-area { border: none !important; padding: 10px !important; }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-4 md:p-10">
+    <div class="max-w-5xl mx-auto bg-white p-8 rounded-xl shadow-2xl border border-gray-200">
+        
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-blue-700 mb-2">📊 ระบบวิเคราะห์ผู้เรียนรายบุคคล</h1>
+            <p class="text-gray-500">วิเคราะห์ผลการเรียนอัตโนมัติ และพิมพ์รายงาน PDF</p>
+        </div>
+
+        <div class="no-print bg-blue-700 p-6 rounded-t-xl text-white">
+            <h3 class="text-lg font-bold mb-4 flex items-center">📝 1. ข้อมูลวิชาและผู้สอน</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-xs mb-1">รหัสวิชา</label>
+                    <input type="text" id="input_code" oninput="updateHeader()" placeholder="เช่น ว21101" class="w-full p-2 rounded text-black outline-none focus:ring-2 focus:ring-yellow-400">
+                </div>
+                <div>
+                    <label class="block text-xs mb-1">ชื่อวิชา</label>
+                    <input type="text" id="input_subject" oninput="updateHeader()" placeholder="เช่น วิทยาการคำนวณ" class="w-full p-2 rounded text-black outline-none focus:ring-2 focus:ring-yellow-400">
+                </div>
+                <div>
+                    <label class="block text-xs mb-1">กลุ่มสาระการเรียนรู้</label>
+                    <input type="text" id="input_group" oninput="updateHeader()" placeholder="เช่น วิทยาศาสตร์ฯ" class="w-full p-2 rounded text-black outline-none focus:ring-2 focus:ring-yellow-400">
+                </div>
+                <div>
+                    <label class="block text-xs mb-1">ชื่อผู้สอน</label>
+                    <input type="text" id="input_teacher" oninput="updateHeader()" placeholder="ชื่อ-นามสกุล ครูผู้สอน" class="w-full p-2 rounded text-black outline-none focus:ring-2 focus:ring-yellow-400">
+                </div>
+            </div>
+        </div>
+
+        <div class="no-print bg-blue-50 p-6 rounded-b-xl mb-8 border-x border-b border-blue-200 shadow-inner">
+            <h3 class="text-lg font-bold mb-4 flex items-center text-blue-800">👤 2. เพิ่มข้อมูลนักเรียน</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs text-gray-600 mb-1">ชื่อ-นามสกุลนักเรียน</label>
+                    <input type="text" id="std_name" placeholder="ระบุชื่อ-นามสกุล" class="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-600 mb-1">ชั้น</label>
+                    <input type="text" id="std_level" placeholder="เช่น ม.1/1" class="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-600 mb-1">ผลการเรียนรายวิชาที่ผ่านมา</label>
+                    <input type="number" id="std_gpa" step="0.01" min="0" max="4" placeholder="ใส่คะแนน 0.00 - 4.00" class="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+            </div>
+            <button onclick="addStudent()" class="mt-4 w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition shadow-md text-lg">
+                ➕ วิเคราะห์และเพิ่มรายชื่อเข้าตาราง
+            </button>
+        </div>
+
+        <div id="printArea" class="print-area border p-8 rounded-lg bg-white">
+            <div class="mb-6 text-center border-b-4 border-blue-600 pb-4">
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">รายงานสรุปผลการวิเคราะห์ผู้เรียน</h2>
+                <div class="grid grid-cols-2 gap-y-2 text-left text-sm text-gray-700 mt-6 px-4">
+                    <p><strong>วิชา:</strong> <span id="display_code">-</span> <span id="display_subject">-</span></p>
+                    <p><strong>กลุ่มสาระการเรียนรู้:</strong> <span id="display_group">-</span></p>
+                    <p><strong>ผู้สอน:</strong> <span id="display_teacher">-</span></p>
+                    <p><strong>วันที่ออกรายงาน:</strong> <span id="display_date"></span></p>
+                </div>
+            </div>
+
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-gray-100 text-gray-700">
+                        <th class="border-2 border-gray-300 p-3 text-center w-12">ที่</th>
+                        <th class="border-2 border-gray-300 p-3">ชื่อ-นามสกุล</th>
+                        <th class="border-2 border-gray-300 p-3 w-20 text-center">ชั้น</th>
+                        <th class="border-2 border-gray-300 p-3 text-center w-40">ผลการเรียนรายวิชาที่ผ่านมา</th>
+                        <th class="border-2 border-gray-300 p-3 text-center w-48 text-blue-700">ผลการวิเคราะห์</th>
+                    </tr>
+                </thead>
+                <tbody id="studentTable">
+                    </tbody>
+            </table>
+
+            <div id="summary" class="mt-8 pt-4 border-t border-dashed border-gray-300 text-[10px] text-gray-500 hidden">
+                <p><strong>เกณฑ์การวิเคราะห์:</strong> กลุ่มเก่ง (3.50-4.00), กลุ่มปานกลาง (2.50-3.49), กลุ่มอ่อน (ต่ำกว่า 2.50)</p>
+            </div>
+        </div>
+
+        <div class="no-print mt-10 flex flex-col md:flex-row gap-4">
+            <button onclick="window.print()" class="flex-1 bg-green-600 text-white font-bold py-4 rounded-xl hover:bg-green-700 shadow-lg transition flex justify-center items-center gap-2 text-xl">
+                <span>🖨️</span> บันทึกรายงานเป็น PDF
+            </button>
+            <button onclick="confirmClear()" class="bg-red-100 text-red-600 font-bold px-6 py-4 rounded-xl hover:bg-red-200 transition">
+                ล้างข้อมูลเพื่อเริ่มใหม่
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let count = 1;
+
+        // อัปเดตข้อมูลหัวกระดาษอัตโนมัติขณะพิมพ์
+        function updateHeader() {
+            document.getElementById('display_code').innerText = document.getElementById('input_code').value || '-';
+            document.getElementById('display_subject').innerText = document.getElementById('input_subject').value || '-';
+            document.getElementById('display_group').innerText = document.getElementById('input_group').value || '-';
+            document.getElementById('display_teacher').innerText = document.getElementById('input_teacher').value || '-';
+        }
+
+        // ตั้งค่าวันที่ปัจจุบันแบบไทย
+        document.getElementById('display_date').innerText = new Date().toLocaleDateString('th-TH', {
+            year: 'numeric', month: 'long', day: 'numeric'
+        });
+
+        function addStudent() {
+            const name = document.getElementById('std_name').value;
+            const level = document.getElementById('std_level').value;
+            const gpaValue = document.getElementById('std_gpa').value;
+            const gpa = parseFloat(gpaValue);
+
+            if (!name || !level || gpaValue === "") {
+                alert("กรุณากรอกข้อมูลให้ครบถ้วนก่อนกดวิเคราะห์ครับ");
+                return;
+            }
+
+            let resultLabel = "";
+            let badgeClass = "";
+
+            // ตรรกะการวิเคราะห์ตามเกณฑ์
+            if (gpa >= 3.50) {
+                resultLabel = "🌟 กลุ่มเก่ง";
+                badgeClass = "bg-green-100 text-green-700 border-green-300";
+            } else if (gpa >= 2.50) {
+                resultLabel = "🟦 กลุ่มปานกลาง";
+                badgeClass = "bg-blue-100 text-blue-700 border-blue-300";
+            } else {
+                resultLabel = "⚠️ กลุ่มอ่อน";
+                badgeClass = "bg-orange-100 text-orange-700 border-orange-300";
+            }
+
+            const table = document.getElementById('studentTable');
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td class="border-2 border-gray-300 p-3 text-center text-gray-500 text-sm">${count++}</td>
+                <td class="border-2 border-gray-300 p-3 font-medium text-gray-800 text-sm">${name}</td>
+                <td class="border-2 border-gray-300 p-3 text-center text-sm">${level}</td>
+                <td class="border-2 border-gray-300 p-3 text-center font-bold text-sm">${gpa.toFixed(2)}</td>
+                <td class="border-2 border-gray-300 p-3 text-center">
+                    <span class="inline-block px-3 py-1 rounded-full text-[10px] font-bold border ${badgeClass}">${resultLabel}</span>
+                </td>
+            `;
+            table.appendChild(row);
+            
+            document.getElementById('summary').classList.remove('hidden');
+
+            // ล้างค่าช่องชื่อและคะแนนหลังกดเพิ่ม เพื่อความเร็วในการพิมพ์คนต่อไป
+            document.getElementById('std_name').value = "";
+            document.getElementById('std_gpa').value = "";
+            document.getElementById('std_name').focus();
+        }
+
+        function confirmClear() {
+            if(confirm("คำเตือน: ข้อมูลนักเรียนทั้งหมดในตารางจะหายไป ต้องการเริ่มใหม่ใช่ไหม?")) {
+                location.reload();
+            }
+        }
+    </script>
+</body>
+</html>
